@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Search - Ricerca Avanzata File</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .controls {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .search-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .stats {
+            padding: 20px 30px;
+            background: #e7f3ff;
+            border-bottom: 1px solid #b8daff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-label {
+            font-weight: 600;
+            color: #004085;
+        }
+
+        .stat-value {
+            background: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .results {
+            padding: 30px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .result-item {
+            background: white;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .result-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .result-name {
+            font-weight: 700;
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .result-path {
+            color: #666;
+            font-size: 0.9em;
+            word-break: break-all;
+            margin-bottom: 5px;
+        }
+
+        .result-meta {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            font-size: 0.85em;
+            color: #888;
+        }
+
+        .result-meta span {
+            background: #f8f9fa;
+            padding: 3px 10px;
+            border-radius: 5px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Deep Search</h1>
+            <p>Ricerca avanzata file nella cartella selezionata</p>
+        </div>
+
+        <div class="controls">
+            <div id="alert-container"></div>
+
+            <div class="control-group">
+                <label>Seleziona Cartella</label>
+                <button class="btn" id="selectFolderBtn">📁 Seleziona Cartella</button>
+                <span id="selectedFolder" style="margin-left: 15px; color: #666;"></span>
+            </div>
+
+            <div class="control-group">
+                <label for="searchInput">Cerca File</label>
+                <input type="text" id="searchInput" placeholder="Inserisci nome file, estensione o parola chiave..." disabled>
+            </div>
+
+            <div class="search-options">
+                <div class="checkbox-group">
+                    <input type="checkbox" id="caseSensitive">
+                    <label for="caseSensitive">Case Sensitive</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="searchContent">
+                    <label for="searchContent">Cerca nel contenuto</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="regexMode">
+                    <label for="regexMode">Modalità Regex</label>
+                </div>
+            </div>
+
+            <div class="control-group" style="margin-top: 20px;">
+                <button class="btn" id="searchBtn" disabled>🔎 Avvia Ricerca</button>
+            </div>
+        </div>
+
+        <div class="stats" id="stats" style="display: none;">
+            <div class="stat-item">
+                <span class="stat-label">File Trovati:</span>
+                <span class="stat-value" id="fileCount">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Cartelle Analizzate:</span>
+                <span class="stat-value" id="folderCount">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Tempo:</span>
+                <span class="stat-value" id="searchTime">0s</span>
+            </div>
+        </div>
+
+        <div class="results" id="results">
+            <div class="empty-state">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <h3>Nessuna ricerca effettuata</h3>
+                <p>Seleziona una cartella e avvia la ricerca per visualizzare i risultati</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let directoryHandle = null;
+        let allFiles = [];
+        let searchResults = [];
+
+        const selectFolderBtn = document.getElementById('selectFolderBtn');
+        const searchInput = document.getElementById('searchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const resultsContainer = document.getElementById('results');
+        const statsContainer = document.getElementById('stats');
+        const alertContainer = document.getElementById('alert-container');
+        const selectedFolderSpan = document.getElementById('selectedFolder');
+
+        // Check if File System Access API is supported
+        if (!('showDirectoryPicker' in window)) {
+            showAlert('Il tuo browser non supporta la File System Access API. Usa Chrome, Edge o un browser moderno.', 'error');
+            selectFolderBtn.disabled = true;
+        }
+
+        selectFolderBtn.addEventListener('click', async () => {
+            try {
+                directoryHandle = await window.showDirectoryPicker();
+                selectedFolderSpan.textContent = `✓ ${directoryHandle.name}`;
+                searchInput.disabled = false;
+                searchBtn.disabled = false;
+                showAlert('Cartella selezionata con successo! Ora puoi effettuare la ricerca.', 'success');
+
+                // Auto-scan all files
+                await scanDirectory();
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    showAlert('Errore nella selezione della cartella: ' + err.message, 'error');
+                }
+            }
+        });
+
+        searchBtn.addEventListener('click', performSearch);
+        searchInput.addEventListener('keyup', (e) => {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+
+        async function scanDirectory() {
+            showLoading('Scansione cartella in corso...');
+            allFiles = [];
+            const startTime = Date.now();
+            let folderCount = 0;
+
+            try {
+                await scanRecursive(directoryHandle, '', (count) => {
+                    folderCount = count;
+                });
+
+                const endTime = Date.now();
+                const duration = ((endTime - startTime) / 1000).toFixed(2);
+
+                showAlert(`Scansione completata! Trovati ${allFiles.length} file in ${folderCount} cartelle (${duration}s)`, 'success');
+
+                // Show all files initially
+                displayResults(allFiles);
+                updateStats(allFiles.length, folderCount, duration);
+            } catch (err) {
+                showAlert('Errore durante la scansione: ' + err.message, 'error');
+                showEmptyState();
+            }
+        }
+
+        async function scanRecursive(dirHandle, path, folderCountCallback) {
+            let folderCount = 1;
+
+            for await (const entry of dirHandle.values()) {
+                const fullPath = path ? `${path}/${entry.name}` : entry.name;
+
+                if (entry.kind === 'file') {
+                    const file = await entry.getFile();
+                    allFiles.push({
+                        name: entry.name,
+                        path: fullPath,
+                        size: file.size,
+                        type: file.type || 'Unknown',
+                        lastModified: file.lastModified,
+                        fileHandle: entry
+                    });
+                } else if (entry.kind === 'directory') {
+                    const subFolderCount = await scanRecursive(entry, fullPath, folderCountCallback);
+                    folderCount += subFolderCount;
+                }
+            }
+
+            folderCountCallback(folderCount);
+            return folderCount;
+        }
+
+        async function performSearch() {
+            const query = searchInput.value.trim();
+            const caseSensitive = document.getElementById('caseSensitive').checked;
+            const searchContent = document.getElementById('searchContent').checked;
+            const regexMode = document.getElementById('regexMode').checked;
+
+            if (!query) {
+                // Show all files if query is empty
+                displayResults(allFiles);
+                return;
+            }
+
+            showLoading('Ricerca in corso...');
+            const startTime = Date.now();
+
+            try {
+                let results = [];
+
+                if (searchContent) {
+                    // Search in file content
+                    results = await searchInContent(query, caseSensitive, regexMode);
+                } else {
+                    // Search in file names
+                    results = searchInNames(query, caseSensitive, regexMode);
+                }
+
+                const endTime = Date.now();
+                const duration = ((endTime - startTime) / 1000).toFixed(2);
+
+                displayResults(results);
+                updateStats(results.length, new Set(results.map(f => f.path.split('/').slice(0, -1).join('/'))).size, duration);
+
+                if (results.length === 0) {
+                    showAlert('Nessun file trovato con i criteri di ricerca specificati.', 'error');
+                }
+            } catch (err) {
+                showAlert('Errore durante la ricerca: ' + err.message, 'error');
+                showEmptyState();
+            }
+        }
+
+        function searchInNames(query, caseSensitive, regexMode) {
+            let pattern;
+
+            if (regexMode) {
+                try {
+                    pattern = new RegExp(query, caseSensitive ? '' : 'i');
+                } catch (err) {
+                    showAlert('Regex non valida: ' + err.message, 'error');
+                    return [];
+                }
+            } else {
+                const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                pattern = new RegExp(escapedQuery, caseSensitive ? '' : 'i');
+            }
+
+            return allFiles.filter(file => pattern.test(file.name) || pattern.test(file.path));
+        }
+
+        async function searchInContent(query, caseSensitive, regexMode) {
+            const results = [];
+            let pattern;
+
+            if (regexMode) {
+                try {
+                    pattern = new RegExp(query, caseSensitive ? 'g' : 'gi');
+                } catch (err) {
+                    showAlert('Regex non valida: ' + err.message, 'error');
+                    return [];
+                }
+            } else {
+                const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                pattern = new RegExp(escapedQuery, caseSensitive ? 'g' : 'gi');
+            }
+
+            for (const fileInfo of allFiles) {
+                try {
+                    // Only search in text files (< 1MB)
+                    if (fileInfo.size < 1024 * 1024 && isTextFile(fileInfo.name)) {
+                        const file = await fileInfo.fileHandle.getFile();
+                        const content = await file.text();
+
+                        if (pattern.test(content)) {
+                            results.push(fileInfo);
+                        }
+                    }
+                } catch (err) {
+                    // Skip files that can't be read
+                    console.warn(`Cannot read file: ${fileInfo.path}`, err);
+                }
+            }
+
+            return results;
+        }
+
+        function isTextFile(filename) {
+            const textExtensions = ['.txt', '.js', '.ts', '.jsx', '.tsx', '.html', '.css', '.json',
+                                   '.xml', '.md', '.py', '.java', '.c', '.cpp', '.h', '.sh',
+                                   '.yml', '.yaml', '.ini', '.cfg', '.conf', '.log'];
+            return textExtensions.some(ext => filename.toLowerCase().endsWith(ext));
+        }
+
+        function displayResults(files) {
+            if (files.length === 0) {
+                showEmptyState();
+                return;
+            }
+
+            statsContainer.style.display = 'flex';
+            resultsContainer.innerHTML = '';
+
+            files.forEach(file => {
+                const resultItem = document.createElement('div');
+                resultItem.className = 'result-item';
+
+                const sizeFormatted = formatFileSize(file.size);
+                const dateFormatted = new Date(file.lastModified).toLocaleString('it-IT');
+
+                resultItem.innerHTML = `
+                    <div class="result-name">${escapeHtml(file.name)}</div>
+                    <div class="result-path">${escapeHtml(file.path)}</div>
+                    <div class="result-meta">
+                        <span>📦 ${sizeFormatted}</span>
+                        <span>📅 ${dateFormatted}</span>
+                        <span>📄 ${escapeHtml(file.type)}</span>
+                    </div>
+                `;
+
+                resultsContainer.appendChild(resultItem);
+            });
+        }
+
+        function showLoading(message) {
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+
+        function showEmptyState() {
+            statsContainer.style.display = 'none';
+            resultsContainer.innerHTML = `
+                <div class="empty-state">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <h3>Nessun risultato trovato</h3>
+                    <p>Prova a modificare i criteri di ricerca</p>
+                </div>
+            `;
+        }
+
+        function updateStats(fileCount, folderCount, time) {
+            document.getElementById('fileCount').textContent = fileCount;
+            document.getElementById('folderCount').textContent = folderCount;
+            document.getElementById('searchTime').textContent = time + 's';
+        }
+
+        function showAlert(message, type = 'info') {
+            const alertClass = type === 'error' ? 'alert-error' : (type === 'success' ? 'alert-success' : '');
+            alertContainer.innerHTML = `
+                <div class="alert ${alertClass}">
+                    ${escapeHtml(message)}
+                </div>
+            `;
+
+            // Auto-dismiss after 5 seconds
+            setTimeout(() => {
+                alertContainer.innerHTML = '';
+            }, 5000);
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
